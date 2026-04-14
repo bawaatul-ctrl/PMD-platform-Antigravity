@@ -1,0 +1,92 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  orders    Order[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique // e.g., "Sun Films", "PPF", "Coatings"
+  slug        String    @unique
+  description String?
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Product {
+  id                   String           @id @default(cuid())
+  name                 String
+  slug                 String           @unique
+  description          String
+  categoryId           String
+  category             Category         @relation(fields: [categoryId], references: [id])
+  basePrice            Float
+  mrpPrice             Float?
+  isVerified           Boolean          @default(true)
+  educationTitle       String?
+  educationContent     String?          // Markdown or textual content
+  sourceTransparency   String?
+  imageUrl             String?
+  ratings              Float           @default(0.0)
+  reviewsCount         Int             @default(0)
+  variants             ProductVariant[]
+  orderItems           OrderItem[]
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+}
+
+model ProductVariant {
+  id           String      @id @default(cuid())
+  productId    String
+  product      Product     @relation(fields: [productId], references: [id])
+  name         String      // e.g., "Full Car", "Sedan", "SUV", or size specific cuts
+  price        Float
+  stockCount   Int         @default(0)
+  orderItems   OrderItem[]
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  userId        String?
+  user          User?       @relation(fields: [userId], references: [id])
+  guestEmail    String?
+  totalAmount   Float
+  status        String      @default("PENDING") // PENDING, PAID, SHIPPED, DELIVERED, CANCELLED
+  items         OrderItem[]
+  addressLine1  String?
+  addressLine2  String?
+  city          String?
+  state         String?
+  postalCode    String?
+  country       String?     @default("India")
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model OrderItem {
+  id               String          @id @default(cuid())
+  orderId          String
+  order            Order           @relation(fields: [orderId], references: [id])
+  productId        String
+  product          Product         @relation(fields: [productId], references: [id])
+  productVariantId String?
+  variant          ProductVariant? @relation(fields: [productVariantId], references: [id])
+  quantity         Int
+  priceAtPurchase  Float
+}
